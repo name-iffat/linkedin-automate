@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "linkedin-automation": {
+      "command": "npx",
+      "args": ["tsx", "src/core/mcp-bridge.ts"],
+      "cwd": "."
+    }
+  }
+}
+

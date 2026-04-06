@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "linkedin-automation": {
+      "command": "npx",
+      "args": ["tsx", "src/core/mcp-bridge.ts"],
+      "cwd": "E:\\FreelanceProject\\linkedin-automate",
+      "timeout": 600000,
+      "trust": false
+    }
+  }
+}
