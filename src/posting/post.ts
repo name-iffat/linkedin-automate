@@ -1,4 +1,6 @@
 import type { Locator, Page } from "playwright";
+import { mkdir } from "node:fs/promises";
+import { join, resolve } from "node:path";
 
 import {
   generateIndustrialImage,
@@ -112,7 +114,8 @@ async function guardSecurityState(page: Page): Promise<void> {
   }
 
   throw new AutomationHaltError(
-    "LinkedIn warm session is not authenticated. Refresh it with `npm run warm`.",
+    "LinkedIn warm session is not authenticated. Refresh it with 
+pm run warm`.",
     "SESSION",
   );
 }
@@ -256,9 +259,23 @@ export async function postToLinkedIn(
   try {
     page = await getLinkedInPage();
     const activePage = page;
-    await activePage.goto("https://www.linkedin.com/feed/", {
-      waitUntil: "domcontentloaded",
-    });
+        let attempts = 0;
+    const maxAttempts = 3;
+    while (attempts < maxAttempts) {
+      try {
+        attempts++;
+        console.log(`[Posting] Navigating to LinkedIn feed (Attempt ${attempts}/${maxAttempts})...`);
+        await activePage.goto("https://www.linkedin.com/feed/", {
+          waitUntil: "domcontentloaded",
+          timeout: 30_000,
+        });
+        break;
+      } catch (e) {
+        if (attempts >= maxAttempts) throw e;
+        console.warn(`[Posting] Feed navigation failed, retrying in 5s...`);
+        await sleep(5_000);
+      }
+    }
 
     await guardSecurityState(activePage);
     const dwellMs = await dwellRandomly(15, 40, async () => {
@@ -266,6 +283,7 @@ export async function postToLinkedIn(
     });
 
     const composer = await openComposer(activePage);
+    await activePage.screenshot({ path: join("logs", "last-composer-open.png") });
     await humanizedType(activePage, composer, input.content);
 
     let imagePath: string | undefined;
@@ -274,12 +292,14 @@ export async function postToLinkedIn(
       if (imageResult.filePath) {
         imagePath = imageResult.filePath;
         await attachImage(activePage, imagePath);
+        await activePage.screenshot({ path: join("logs", "last-image-attached.png") });
       } else if (imageResult.skippedReason) {
         warnings.push(imageResult.skippedReason);
       }
     }
 
     await clickPost(activePage);
+    await activePage.screenshot({ path: join("logs", "last-post-submitted.png") });
     await guardSecurityState(activePage);
 
     const delayedCommentPosted = input.delayedCommentText
@@ -307,3 +327,5 @@ export async function postToLinkedIn(
     throw new AutomationHaltError(`${message}${suffix}`, "POSTING");
   }
 }
+
+
