@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { draftLinkedInPost } from "../content/draft.js";
 import { postToLinkedIn } from "../posting/post.js";
+import { deleteLastLinkedInPost } from "../posting/delete.js";
 
 const server = new McpServer({
   name: "linkedin-automation",
@@ -99,6 +100,28 @@ server.tool(
   },
 );
 
+server.tool(
+  "delete_linkedin_post",
+  {
+    confirm_snippet: z
+      .string()
+      .optional()
+      .describe("Optional text snippet to confirm you are deleting the right post. Will fail if the last post doesn't contain this."),
+  },
+  async ({ confirm_snippet }) => {
+    const result = await deleteLastLinkedInPost(confirm_snippet);
+
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Status: ${result.status}\nSnippet: ${result.postSnippet ?? "N/A"}`,
+        },
+      ],
+    };
+  },
+);
+
 async function main(): Promise<void> {
   const transport = new StdioServerTransport();
   await server.connect(transport);
@@ -109,3 +132,4 @@ main().catch((error: unknown) => {
   console.error(`Failed to start LinkedIn MCP bridge: ${message}`);
   process.exitCode = 1;
 });
+
