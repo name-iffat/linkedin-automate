@@ -22,6 +22,7 @@ async function pathExists(path: string): Promise<boolean> {
 }
 
 async function hasWarmSessionArtifacts(): Promise<boolean> {
+  console.log("[Session] Checking for artifacts in", LINKEDIN_SESSION_DIR);
   if (!(await pathExists(LINKEDIN_SESSION_DIR))) {
     return false;
   }
@@ -37,18 +38,21 @@ async function launchPersistentContext(
 
   if (requireExistingSession && !(await hasWarmSessionArtifacts())) {
     throw new AutomationHaltError(
-      "No warm LinkedIn session was found in ./.sessions/linkedin. Run `npm run warm` and sign in manually first.",
+      "No warm LinkedIn session was found in ./.sessions/linkedin. Run 
+pm run warm` and sign in manually first.",
       "SESSION",
     );
   }
 
   await mkdir(LINKEDIN_SESSION_DIR, { recursive: true });
+  console.log("[Session] Launching persistent context...");
   const context = await getStealthChromium().launchPersistentContext(
     LINKEDIN_SESSION_DIR,
     getLaunchOptions(),
   );
 
   context.on("close", () => {
+    console.log("[Session] Context closed.");
     activeContext = undefined;
     launchPromise = undefined;
   });
@@ -112,3 +116,5 @@ export async function closeLinkedInContext(): Promise<void> {
   activeContext = undefined;
   launchPromise = undefined;
 }
+
+
